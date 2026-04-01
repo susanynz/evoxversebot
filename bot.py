@@ -81,6 +81,13 @@ def get_messages_text(chat_id, since: datetime):
     conn.close()
     return rows
  
+def escape(text):
+    """Escapa caracteres especiales para Markdown de Telegram"""
+    chars = ['_', '*', '[', ']', '(', ')', '~', '`', '>', '#', '+', '-', '=', '|', '{', '}', '.', '!']
+    for c in chars:
+        text = text.replace(c, f'\\{c}')
+    return text
+ 
 # ── Handlers ───────────────────────────────────────────────────
  
 async def track_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -98,12 +105,12 @@ async def track_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
  
 def build_ranking(title, rows, total):
     medals = ["🥇", "🥈", "🥉"]
-    lines = [f"📊 *{title}*\n"]
+    lines = [f"📊 {title}\n"]
     for i, (first_name, username, count) in enumerate(rows):
         medal = medals[i] if i < 3 else f"{i+1}."
         name = f"@{username}" if username else first_name
         lines.append(f"{medal} {name} • {count}")
-    lines.append(f"\n✉️ *Mensajes totales:* {total}")
+    lines.append(f"\n✉️ Mensajes totales: {total}")
     return "\n".join(lines)
  
 async def top_hoy(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -114,7 +121,7 @@ async def top_hoy(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text("Aún no hay mensajes registrados hoy.")
         return
     text = build_ranking("Clasificación de hoy", rows, total)
-    await update.message.reply_text(text, parse_mode="Markdown")
+    await update.message.reply_text(text)
  
 async def top_semana(update: Update, context: ContextTypes.DEFAULT_TYPE):
     since = datetime.utcnow() - timedelta(days=7)
@@ -124,7 +131,7 @@ async def top_semana(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text("Aún no hay mensajes registrados esta semana.")
         return
     text = build_ranking("Clasificación semanal", rows, total)
-    await update.message.reply_text(text, parse_mode="Markdown")
+    await update.message.reply_text(text)
  
 async def top_general(update: Update, context: ContextTypes.DEFAULT_TYPE):
     keyboard = [
@@ -156,7 +163,7 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
  
     text = build_ranking(title, rows, total)
-    await query.edit_message_text(text, parse_mode="Markdown")
+    await query.edit_message_text(text)
  
 async def resumen(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("⏳ Generando resumen del día, un momento...")
@@ -194,8 +201,8 @@ Mensajes del día:
                 }
             ]
         )
-        resumen_text = f"📋 *Resumen del día*\n\n{message.content[0].text}"
-        await update.message.reply_text(resumen_text, parse_mode="Markdown")
+        resumen_text = f"📋 Resumen del día\n\n{message.content[0].text}"
+        await update.message.reply_text(resumen_text)
  
     except Exception as e:
         logger.error(f"Error generando resumen: {e}")
